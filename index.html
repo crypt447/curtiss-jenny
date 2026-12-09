@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121110">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Curtiss JN-4 Jenny rig controller — Team Screaming Chicken. Live pitch, roll and yaw control with a detailed 3D Jenny, full history and specs.">
+<meta name="author" content="crypt447">
+<meta property="og:title" content="Curtiss Jenny">
+<meta property="og:description" content="Curtiss JN-4 Jenny rig controller — Team Screaming Chicken. Live pitch, roll and yaw control with a detailed 3D Jenny, full history and specs.">
+<meta property="og:type" content="website">
+<title>Curtiss Jenny — Rig Controller</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/b612-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/b612-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app" id="app" data-live="false" data-view="controller" data-inspect="false">
+
+  <header class="masthead">
+    <h1 class="brand" id="brand"><span class="brand-name">Curtiss Jenny</span> <span class="brand-team">Team Screaming Chicken</span></h1>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" class="tab" role="tab" id="tab-controller" aria-selected="true" aria-controls="stick-area scope-area side-area">Controller</button>
+      <button type="button" class="tab" role="tab" id="tab-history" aria-selected="false" aria-controls="history" tabindex="-1">History</button>
+    </div>
+  </header>
+
+  <header class="status" id="status" data-tone="idle">
+    <span class="mark" aria-hidden="true"></span>
+    <p class="status-text" role="status" aria-live="polite">
+      <span class="status-title" id="status-title">Not connected.</span>
+      <span class="status-detail" id="status-detail">Pair the module in Bluetooth settings first.</span>
+    </p>
+    <div class="status-actions">
+      <button type="button" class="btn" id="secondary-action" hidden>Try demo</button>
+      <button type="button" class="btn" id="primary-action">Connect</button>
+      <button type="button" class="btn icon" id="settings-open" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 7h9M17 7h3M4 17h3M11 17h9"/>
+          <circle cx="15" cy="7" r="2.25"/><circle cx="9" cy="17" r="2.25"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="stick-area" id="stick-area" aria-label="Pitch and roll">
+    <div class="stick" id="stick" tabindex="0" role="group"
+         aria-label="Joystick. Up and down for pitch, left and right for roll. Keys W A S D."
+         aria-describedby="readouts">
+      <span class="stick-cross" aria-hidden="true"></span>
+      <span class="stick-zone" aria-hidden="true"></span>
+      <span class="stick-label up" aria-hidden="true">nose up</span>
+      <span class="stick-label down" aria-hidden="true">nose down</span>
+      <span class="stick-label left" aria-hidden="true">left</span>
+      <span class="stick-label right" aria-hidden="true">right</span>
+      <span class="knob" id="knob" aria-hidden="true"></span>
+    </div>
+    <button type="button" class="toggle" id="hold" aria-pressed="false" aria-label="Hold position">
+      <span class="switch" aria-hidden="true"></span>
+      <span class="toggle-name">Hold</span>
+      <span class="toggle-state">off</span>
+    </button>
+  </section>
+
+  <section class="scope-area" id="scope-area" aria-label="Commanded attitude">
+    <div class="scope" id="scope"></div>
+    <button type="button" class="btn inspect-btn" id="inspect" aria-pressed="false" aria-label="Inspect" title="Inspect the model">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+      <span class="inspect-label" id="inspect-label">Inspect</span>
+    </button>
+    <div class="inspect-head" id="inspect-head">
+      <p class="inspect-note">Inspecting — rig paused</p>
+      <p class="inspect-hint">Drag to turn. Scroll or pinch to zoom. Right-drag or two fingers to pan. Tap a number, or press 1 to 9.</p>
+    </div>
+    <div class="inspect-dock">
+    <section class="part-card" id="part-card" aria-live="polite" hidden>
+      <h2 class="part-name" id="part-name"></h2>
+      <p class="part-fact" id="part-fact"></p>
+      <button type="button" class="btn icon part-close" id="part-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </section>
+    <div class="inspect-tools" id="inspect-tools">
+      <button type="button" class="toggle" id="labels" aria-pressed="false">
+        <span class="switch" aria-hidden="true"></span><span class="toggle-name">Labels</span>
+      </button>
+      <button type="button" class="toggle" id="xray" aria-pressed="false">
+        <span class="switch" aria-hidden="true"></span><span class="toggle-name">X-ray</span>
+      </button>
+      <label class="explode-row"><span>Exploded</span> <output id="explode-out" for="explode">0%</output>
+        <input id="explode" type="range" min="0" max="100" step="1" value="0">
+      </label>
+    </div>
+    </div>
+    <div class="readouts" id="readouts">
+      <p class="readout"><span class="num" id="pitch-num">--</span><span class="deg">°</span><span class="rl">pitch<span class="rig" id="pitch-rig"></span></span></p>
+      <p class="readout"><span class="num" id="roll-num">--</span><span class="deg">°</span><span class="rl">roll<span class="rig" id="roll-rig"></span></span></p>
+    </div>
+    <p class="readout-note" id="scope-note">commanded angles</p>
+  </section>
+
+  <div class="side" id="side-area">
+  <section class="yaw-area" aria-label="Yaw">
+    <div class="yaw" id="yaw" tabindex="0" role="slider" aria-label="Turn the plane. Keys Q and E."
+         aria-valuemin="0" aria-valuemax="180" aria-valuenow="90" aria-valuetext="facing forward">
+      <svg class="yaw-ico flip" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M19 13A7 7 0 1 1 12 6"/><path d="M9 3l3 3-3 3"/>
+      </svg>
+      <span class="yaw-centre" aria-hidden="true"></span>
+      <span class="yaw-fill" id="yaw-fill" aria-hidden="true"></span>
+      <span class="yaw-thumb" id="yaw-thumb" aria-hidden="true"></span>
+      <svg class="yaw-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M19 13A7 7 0 1 1 12 6"/><path d="M9 3l3 3-3 3"/>
+      </svg>
+    </div>
+    <p class="yaw-readout">
+      <span class="num" id="yaw-num">--</span><span class="deg">°</span>
+      <span class="yaw-label"><span>yaw</span><span class="rig" id="yaw-rig">commanded</span></span>
+    </p>
+  </section>
+
+  <div class="actions">
+    <button type="button" class="btn" id="rotate" aria-pressed="false">Rotate</button>
+    <button type="button" class="btn" id="centre">Centre</button>
+  </div>
+  </div>
+
+  <section class="history" id="history" role="tabpanel" aria-labelledby="tab-history" tabindex="0" hidden>
+    <article class="story">
+      <h2>The story of the Jenny</h2>
+      <p class="lead">The Curtiss JN-4 'Jenny' is America's most famous early aeroplane. Designed by the Curtiss Aeroplane and Motor Company of Hammondsport and Buffalo, New York, the JN series combined the best features of Curtiss's earlier Model J and Model N trainers — 'JN' is literally J + N. The JN-4, introduced in 1916, became the standard primary trainer of the First World War: around 95 percent of all American and Canadian military pilots learned to fly in a Jenny. More than 6,800 JN-4s were built during the war, powered by the 90-horsepower Curtiss OX-5 V-8 engine. When the war ended, thousands of surplus Jennys were sold off for as little as a few hundred dollars, and the aeroplane single-handedly created the barnstorming era that introduced most of America to flight.</p>
+
+      <h2>Timeline</h2>
+      <ol class="timeline">
+        <li><span class="year">1915</span><p>First flight of the Curtiss JN series. The design, led by engineer B. Douglas Thomas working for Glenn Curtiss, merges the Model J and Model N into one tractor biplane trainer.</p></li>
+        <li><span class="year">1916</span><p>The JN-4 version appears, with the definitive layout: two tandem open cockpits, ailerons on the upper wing, and the OX-5 engine. It becomes the model produced in the greatest numbers.</p></li>
+        <li><span class="year">1917</span><p>The United States enters the First World War. JN-4 production explodes across US factories; Canada builds its own version, the JN-4 Canuck, through Canadian Aeroplanes Ltd in Toronto.</p></li>
+        <li><span class="year">1917–1918</span><p>Roughly 95% of American and Canadian trainee pilots earn their wings in Jennys at fields across the US and Canada. Student in the rear cockpit, instructor in front, communicating by shouting and hand signals — there were no radios.</p></li>
+        <li><span class="year">15 May 1918</span><p>Jennys fly the first scheduled US airmail service, between Washington, D.C., Philadelphia, and New York.</p></li>
+        <li><span class="year">1918</span><p>A Jenny appears on the US 24-cent airmail stamp — printed upside down in the famous error. A single "Inverted Jenny" stamp later sells for over one million dollars.</p></li>
+        <li><span class="year">1919–1920s</span><p>War-surplus Jennys sell for as little as $50–$500 (a fraction of their ~$5,000 build cost). Barnstormers buy them up and tour farm towns giving rides, performing wing-walking and aerobatics, and creating America's first aviation craze.</p></li>
+        <li><span class="year">1923</span><p>A young Charles Lindbergh buys his first aeroplane, a war-surplus Jenny, for $500 in Georgia, and barnstorms in it before joining the Army Air Service.</p></li>
+        <li><span class="year">1927</span><p>US military training moves on to newer types and the Army sells off its last Jennys; the type fades into museums, barns, and private hands.</p></li>
+        <li><span class="year">Today</span><p>Restored Jennys fly at vintage airfields and sit in museums including the Smithsonian National Air and Space Museum; it remains the iconic face of early American aviation.</p></li>
+      </ol>
+
+      <h2>Why it mattered</h2>
+      <div class="cards">
+        <section class="card">
+          <h3>The trainer that built an air force</h3>
+          <p>No Jenny, no mass pilot training: its gentle, forgiving handling (and a top speed of only about 75 mph) made it ideal for students, even if its OX-5 engine was famously temperamental.</p>
+        </section>
+        <section class="card">
+          <h3>Barnstorming</h3>
+          <p>Cheap surplus Jennys put an aeroplane within reach of ordinary pilots for the first time. Flying circuses, wing walkers, and $5 rides in farm fields taught a generation of Americans what an aeroplane was.</p>
+        </section>
+        <section class="card">
+          <h3>First airmail</h3>
+          <p>The Jenny carried America's first scheduled airmail in 1918, the seed of the US air transport system.</p>
+        </section>
+      </div>
+
+      <h2>Specifications (JN-4D)</h2>
+      <table class="specs">
+        <tbody>
+          <tr><th scope="row">Role</th><td>Primary trainer (later: barnstorming / general aviation)</td></tr>
+          <tr><th scope="row">First flight (JN series)</th><td>1915 · JN-4 introduced: 1916</td></tr>
+          <tr><th scope="row">Manufacturer</th><td>Curtiss Aeroplane and Motor Company, USA</td></tr>
+          <tr><th scope="row">Engine</th><td>Curtiss OX-5, 90 hp V-8, water-cooled</td></tr>
+          <tr><th scope="row">Propeller</th><td>Two-blade, fixed-pitch, wooden</td></tr>
+          <tr><th scope="row">Crew</th><td>2 (student + instructor, tandem open cockpits)</td></tr>
+          <tr><th scope="row">Wingspan</th><td>43 ft 7 in (13.29 m)</td></tr>
+          <tr><th scope="row">Length</th><td>27 ft 4 in (8.33 m)</td></tr>
+          <tr><th scope="row">Height</th><td>9 ft 11 in (3.02 m)</td></tr>
+          <tr><th scope="row">Wing area</th><td>352 sq ft (32.7 m²)</td></tr>
+          <tr><th scope="row">Empty weight</th><td>1,390 lb (630 kg)</td></tr>
+          <tr><th scope="row">Max takeoff weight</th><td>1,920 lb (871 kg)</td></tr>
+          <tr><th scope="row">Top speed</th><td>75 mph (121 km/h)</td></tr>
+          <tr><th scope="row">Cruise speed</th><td>60 mph (97 km/h)</td></tr>
+          <tr><th scope="row">Range</th><td>143 miles (230 km)</td></tr>
+          <tr><th scope="row">Service ceiling</th><td>6,500 ft (2,000 m)</td></tr>
+          <tr><th scope="row">Construction</th><td>Spruce wood frame, linen fabric covering, wire-braced</td></tr>
+          <tr><th scope="row">Built</th><td>6,800+ JN-4s (all JN variants more)</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Construction</h2>
+      <p>A Jenny is wood, fabric, and wire: a spruce frame covered in doped linen, braced by steel flying wires that had to be tuned like piano strings — a rigger 'trued' the airframe by adjusting wire tension until the wings sat perfectly. There was no starter motor; the propeller was swung by hand. The OX-5 engine, one of America's first mass-produced aero engines, leaked oil, threw rods, and still powered a generation.</p>
+    </article>
+  </section>
+
+  <button type="button" class="stop" id="stop">STOP</button>
+
+  <details class="log" id="log-panel">
+    <summary>Serial log</summary>
+    <pre id="log" aria-live="off"></pre>
+  </details>
+  <p class="credit">Curtiss Jenny · Team Screaming Chicken · made by crypt447</p>
+</main>
+
+<dialog class="sheet" id="settings" aria-labelledby="settings-title">
+  <form id="settings-form" novalidate>
+    <header class="sheet-head">
+      <h2 id="settings-title">Settings</h2>
+      <button type="button" class="btn" id="settings-close">Close</button>
+    </header>
+    <div class="sheet-body">
+      <fieldset>
+        <legend>Pitch servo</legend>
+        <div class="fields">
+          <label>Neutral<input name="pitch.neutral" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+          <label>Min<input name="pitch.min" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+          <label>Max<input name="pitch.max" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+        </div>
+        <label class="check"><input name="pitch.invert" type="checkbox"> Inverted</label>
+        <p class="err" data-for="pitch" role="alert"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Roll servo</legend>
+        <div class="fields">
+          <label>Neutral<input name="roll.neutral" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+          <label>Min<input name="roll.min" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+          <label>Max<input name="roll.max" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+        </div>
+        <label class="check"><input name="roll.invert" type="checkbox"> Inverted</label>
+        <p class="err" data-for="roll" role="alert"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Yaw servo (turntable)</legend>
+        <div class="fields">
+          <label>Neutral<input name="yaw.neutral" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+          <label>Min<input name="yaw.min" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+          <label>Max<input name="yaw.max" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
+        </div>
+        <label class="check"><input name="yaw.invert" type="checkbox"> Inverted</label>
+        <p class="err" data-for="yaw" role="alert"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Feel</legend>
+        <label class="range-row">Smoothing <output id="smoothing-out">0</output>
+          <input name="smoothing" type="range" min="0" max="10" step="1">
+        </label>
+        <p class="hint">Eases the commanded angles in the app. The sketch also moves the servos gradually.</p>
+        <label class="check"><input name="haptics" type="checkbox"> Vibrate on limits, straight ahead and STOP</label>
+      </fieldset>
+      <fieldset id="demo-tools" hidden>
+        <legend>Demo</legend>
+        <p class="hint">Show a state from the table without the rig.</p>
+        <div class="demo-grid">
+          <button type="button" class="btn" data-sim="noReply">No reply</button>
+          <button type="button" class="btn" data-sim="lost">Connection lost</button>
+          <button type="button" class="btn" data-sim="boardError">Board error</button>
+          <button type="button" class="btn" data-sim="unsupported">Unsupported browser</button>
+        </div>
+      </fieldset>
+      <p class="hint">These are the app's limits. The sketch has its own hard limits and never goes past them.</p>
+      <p class="about"><strong>Curtiss Jenny</strong><br>Team Screaming Chicken. Made by crypt447.</p>
+    </div>
+    <footer class="sheet-foot">
+      <button type="button" class="btn" id="settings-reset">Reset to defaults</button>
+      <button type="submit" class="btn primary">Save</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog class="sheet confirm" id="confirm" aria-labelledby="confirm-title">
+  <div class="sheet-body">
+    <h2 id="confirm-title">Widen limits?</h2>
+    <p>These changes let the rig move further than before:</p>
+    <ul id="confirm-list"></ul>
+    <p>Check that nothing on the rig can hit anything at the new limits.</p>
+  </div>
+  <footer class="sheet-foot">
+    <button type="button" class="btn" id="confirm-no">Go back</button>
+    <button type="button" class="btn primary" id="confirm-yes">Widen limits</button>
+  </footer>
+</dialog>
+
+<dialog class="sheet confirm" id="unlock" aria-labelledby="unlock-title">
+  <form id="unlock-form" novalidate>
+    <div class="sheet-body">
+      <h2 id="unlock-title">Enter the 6-digit code</h2>
+      <p>Only your team can move the rig. Find the code for the rig in the Passwords app. Without it you can still press STOP, or try the demo on this device.</p>
+      <label class="pw-field">Code
+        <input id="unlock-input" name="code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="7" required>
+      </label>
+      <p class="err" id="unlock-error" role="alert"></p>
+    </div>
+    <footer class="sheet-foot">
+      <button type="button" class="btn" id="unlock-demo">Try demo instead</button>
+      <button type="submit" class="btn primary" id="unlock-go">Unlock</button>
+    </footer>
+  </form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
